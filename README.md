@@ -21,10 +21,18 @@ Contagem automática contra a contagem manual (13 leitões e 40 maçãs):
 
 A calibração (linha, zona, áreas e ajuste do subtrator) usou os mesmos dois vídeos, então os erros são otimistas. A análise de falhas (sombras, objetos encostados e iluminação) está nas seções 14 a 17 do notebook.
 
+## Avaliação II: classificador de encaixe de parafuso
+
+Classificador (Teachable Machine) de Fenda, Phillips, Allen e background a partir da webcam, com avaliação e demo em Python.
+
+- Objetivo, pipeline, resultados e limitações: [projetos/classificador-parafusos/README.md](projetos/classificador-parafusos/README.md)
+- Acurácia de 1,000 em 300 frames de teste, mas o teste vem dos mesmos vídeos do treino (separado só no tempo), então é otimista; em imagens sintéticas a acurácia cai para 0,399.
+
 ## Estrutura
 
 ```
 projetos/contador-esteira/   notebook, README e pastas de dados e resultados
+projetos/classificador-parafusos/   scripts, modelo, dataset, resultados e README
 notebooks/                   experimentos exploratórios
 referencias/                 artigos e capítulos de livros
 ```
