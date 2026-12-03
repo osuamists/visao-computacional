@@ -1,0 +1,491 @@
+\documentclass[12pt,a4paper]{report}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[brazil]{babel}
+\usepackage{geometry}
+\usepackage{setspace}
+\usepackage{graphicx}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{caption}
+\usepackage{longtable}
+\usepackage{titlesec}
+\usepackage{multirow}
+\usepackage{tabularx}
+\usepackage{float}
+\usepackage[alf]{abntex2cite}
+\usepackage{xcolor,colortbl}
+\usepackage{url}
+
+% Margens (ABNT)
+\geometry{left=3cm, right=2cm, top=3cm, bottom=2cm}
+
+% Logo da UEMA
+\newcommand{\uemaLogo}{\includegraphics[width=0.55\textwidth]{uemalogo.png}}
+
+% Marcador de pendência: texto em vermelho a ser preenchido pelo grupo.
+% Para a versão final, redefinir como \newcommand{\pend}[1]{#1} depois de preencher.
+\newcommand{\pend}[1]{{\color{red}[#1]}}
+
+\onehalfspacing
+\setlength{\parindent}{1.25cm}
+\setlength{\parskip}{0pt}
+
+\titleformat{\chapter}[hang]{\bfseries\Large}{\thechapter.\ }{0pt}{\MakeUppercase}
+\titleformat{\section}[hang]{\bfseries\normalsize}{\thesection.\ }{0pt}{}
+\titleformat{\subsection}[hang]{\bfseries\normalsize}{\thesubsection.\ }{0pt}{}
+\titleformat{\subsubsection}[hang]{\bfseries\normalsize}{\thesubsubsection.\ }{0pt}{}
+
+\renewcommand{\contentsname}{\MakeUppercase{Sumário}}
+\renewcommand{\listfigurename}{\MakeUppercase{Lista de Figuras}}
+\renewcommand{\listtablename}{\MakeUppercase{Lista de Tabelas}}
+
+% Variáveis da capa e da folha de rosto
+\newcommand{\instituicao}{UNIVERSIDADE ESTADUAL DO MARANHÃO}
+\newcommand{\centroA}{CENTRO DE CIÊNCIAS TECNOLÓGICAS}
+\newcommand{\cursoA}{CURSO DE ENGENHARIA DE COMPUTAÇÃO}
+\newcommand{\tituloTrabalho}{Classificação do tipo de encaixe de cabeça de parafuso em tempo real com Teachable Machine}
+\newcommand{\autor}{SUAMÍ GOMES SANTOS}
+\newcommand{\cidade}{SÃO LUÍS - MA}
+\newcommand{\ano}{2026}
+\newcommand{\orientador}{Lúcio Campos}
+
+\begin{document}
+\pagestyle{plain}
+
+% ---------------------------------------------------------------- CAPA
+\begin{titlepage}
+\begin{center}
+\uemaLogo
+\vspace{0.8cm}
+
+{\normalsize\MakeUppercase{\instituicao}\par}
+{\normalsize\MakeUppercase{\centroA}\par}
+{\normalsize\MakeUppercase{\cursoA}\par}
+
+\vfill
+{\bfseries\Large\MakeUppercase{\tituloTrabalho}\par}
+\vfill
+
+{\normalsize\autor\par}
+
+\vfill\vfill
+{\normalsize\MakeUppercase{\cidade}\par}
+{\normalsize\ano\par}
+\end{center}
+\end{titlepage}
+
+% ---------------------------------------------------------------- FOLHA DE ROSTO
+\begin{titlepage}
+\begin{center}
+{\normalsize\MakeUppercase{\instituicao}\par}
+{\normalsize\MakeUppercase{\centroA}\par}
+{\normalsize\MakeUppercase{\cursoA}\par}
+
+\vspace*{1.5cm}
+{\normalsize\autor\par}
+
+\vspace*{2cm}
+{\bfseries\Large\MakeUppercase{\tituloTrabalho}\par}
+
+\vspace*{2cm}
+\begin{minipage}{0.75\textwidth}
+\small
+Relatório de atividade avaliativa apresentado à disciplina de Visão Computacional do curso de Engenharia de Computação da Universidade Estadual do Maranhão, sob orientação do Prof. \orientador.
+\end{minipage}
+
+\vfill
+{\normalsize\MakeUppercase{\cidade}\par}
+{\normalsize\ano\par}
+\end{center}
+\end{titlepage}
+
+% ---------------------------------------------------------------- RESUMO
+\chapter*{\MakeUppercase{Resumo}}
+\addcontentsline{toc}{chapter}{Resumo}
+
+Este trabalho descreve o desenvolvimento de um classificador que reconhece o tipo de encaixe na cabeça de um parafuso apresentado a uma webcam, com quatro classes: fenda, Phillips, Allen e \textit{background}. O objetivo foi treinar o modelo no Teachable Machine com pelo menos 1000 amostras por classe e avaliá-lo fora da ferramenta. A base foi construída a partir de três vídeos curtos, um por tipo de parafuso, dos quais o \textit{ffmpeg} extraiu 1118 quadros reais com parafuso e 2236 de \textit{background}. Os quadros foram divididos no tempo em treino e teste, com intervalo de 15 quadros entre os blocos, e somente o treino recebeu aumento de dados. A primeira versão do modelo acertou todos os 300 quadros do teste próprio, mas acertou apenas 54,5\% de 4042 imagens de um conjunto externo, publicado em repositório aberto sob licença MIT, com recall de 20,1\% para Phillips e 7,9\% para fenda: o modelo confundia a maioria dos parafusos com Allen. A análise atribuiu o erro à diferença de escala do objeto no quadro e à correlação entre a cor do metal e a classe nos vídeos de origem. A segunda versão da base reforçou o aumento de dados com ampliação do objeto, variação de matiz, saturação e escala de cinza, além de variação de fundo. O modelo treinado no Teachable Machine com essa segunda versão manteve 100\% no teste próprio e subiu para 68,3\% no conjunto externo (F1 macro de 0,670), com recall de 39,5\% para Phillips e 46,0\% para fenda. Uma estimativa prévia, com a base congelada e a cabeça retreinada, indicava 75\%, o que superestimou o ganho. Conclui-se que a acurácia no teste próprio não mede generalização e que a variedade de parafusos e de cenas, e não o aumento de dados, é o fator limitante. \pend{testes de luz e distância; demonstração}
+
+\vspace{0.3cm}
+\noindent\textbf{Palavras-chave:} Visão computacional; Teachable Machine; Aprendizado por transferência; Aumento de dados; Parafusos.
+
+% ---------------------------------------------------------------- ABSTRACT
+\chapter*{\MakeUppercase{Abstract}}
+\addcontentsline{toc}{chapter}{Abstract}
+
+This work describes a real-time classifier for the type of recess on a screw head shown to a webcam, with four classes: slotted, Phillips, Allen and background. The goal was to train the model in Teachable Machine with at least 1000 samples per class and to evaluate it outside the tool. The dataset was built from three short videos, one per screw type, from which \textit{ffmpeg} extracted 1118 real frames with a screw and 2236 background frames. Frames were split in time into training and test blocks with a 15-frame gap, and only the training set was augmented. The first model classified all 300 frames of the in-domain test set correctly, but reached only 54.5\% on 4042 images from an external dataset published in an open repository under the MIT license, with recall of 20.1\% for Phillips and 7.9\% for slotted: most screws were classified as Allen. The analysis attributed the errors to the difference in object scale within the frame and to the correlation between metal color and class in the source videos. The second dataset version strengthened augmentation with object zoom-in, hue, saturation and grayscale variation, and background variation. The model trained in Teachable Machine on this second version kept 100\% on the in-domain test and rose to 68.3\% on the external set (macro-F1 0.670), with recall of 39.5\% for Phillips and 46.0\% for slotted. An earlier estimate with the base frozen and the head retrained indicated 75\%, which overestimated the gain. In-domain test accuracy does not measure generalization, and the variety of screws and scenes, rather than data augmentation, is the limiting factor. \pend{lighting and distance tests; demonstration}
+
+\vspace{0.3cm}
+\noindent\textbf{Keywords:} Computer vision; Teachable Machine; Transfer learning; Data augmentation; Screws.
+
+\listoffigures
+\listoftables
+
+% ---------------------------------------------------------------- SIGLAS
+\chapter*{\MakeUppercase{Lista de Abreviaturas e Siglas}}
+\addcontentsline{toc}{chapter}{Lista de Abreviaturas e Siglas}
+
+\begin{tabular}{@{}p{3cm}p{10cm}@{}}
+CNN & \textit{Convolutional Neural Network} \\
+F1 & Média harmônica entre precisão e revocação \\
+JPEG & \textit{Joint Photographic Experts Group} \\
+RGB & \textit{Red, Green, Blue} \\
+TM & \textit{Teachable Machine} \\
+\end{tabular}
+
+\tableofcontents
+\clearpage
+
+% ================================================================ 1 INTRODUÇÃO
+\chapter{Introdução}
+
+A inspeção visual de componentes mecânicos é uma aplicação recorrente de visão computacional. Em uma bancada de montagem, identificar o tipo de encaixe da cabeça de um parafuso (fenda, Phillips ou Allen) determina a ferramenta correta e pode ser automatizado com uma câmera simples e um classificador de imagens. A Figura \ref{fig:encaixes} mostra os três encaixes considerados neste trabalho.
+
+\begin{figure}[H]
+\centering
+\caption{Encaixes de cabeça de parafuso considerados: fenda, Phillips e Allen.}
+\label{fig:encaixes}
+\pend{inserir a figura do enunciado da atividade, ou uma foto dos parafusos do grupo, em images/encaixes.png}
+\\
+\small{Fonte: Enunciado da atividade (2026).}
+\end{figure}
+
+Este relatório documenta um classificador com quatro classes (fenda, Phillips, Allen e \textit{background}) treinado no Teachable Machine \cite{carney2020tm}. O trabalho cobre a construção da base de dados, o treinamento, a avaliação fora da ferramenta e a análise das limitações do resultado.
+
+\section{Objetivos}
+
+\subsection{Objetivo Geral}
+Desenvolver um classificador que reconheça, em tempo real, o tipo de encaixe na cabeça de um parafuso apresentado a uma webcam.
+
+\subsection{Objetivos Específicos}
+\begin{itemize}
+  \item construir uma base com pelo menos 1000 amostras de treino por classe;
+  \item treinar o modelo no Teachable Machine e exportá-lo em formato Keras;
+  \item avaliar o modelo em um conjunto de teste separado no tempo e em um conjunto externo, com acurácia, precisão, revocação, F1 e matriz de confusão;
+  \item diagnosticar os erros observados e reforçar a base de dados para reduzi-los;
+  \item testar o modelo sob condições de luz e distância diferentes das do treino;
+  \item gravar uma demonstração do classificador em funcionamento.
+\end{itemize}
+
+\section{Metodologia}
+O trabalho seguiu cinco etapas: gravação de vídeos de cada tipo de parafuso, extração de quadros com \textit{ffmpeg}, montagem da base com divisão temporal e aumento de dados, treinamento no Teachable Machine e avaliação em \textit{scripts} Python. O Capítulo \ref{cap:metodologia} detalha cada etapa.
+
+\section{Justificativa}
+O Teachable Machine apresenta um resultado de acurácia calculado sobre uma fração aleatória das próprias amostras de treino. Quando as amostras vêm de vídeos, quadros vizinhos são quase idênticos e o número obtido tende a ser otimista. Por isso, este trabalho avalia o modelo em um conjunto separado no tempo e discute o que esse número permite concluir.
+
+\section{Aplicabilidade}
+O mesmo procedimento serve para outros problemas de classificação de objetos pequenos com poucas imagens, como triagem de peças em bancada ou conferência de itens em linha de montagem, desde que a base cubra as condições de uso.
+
+\section{Estrutura do documento}
+O Capítulo \ref{cap:teoria} apresenta a fundamentação teórica. O Capítulo \ref{cap:metodologia} descreve a metodologia. O Capítulo \ref{cap:resultados} traz os resultados e a discussão, incluindo a avaliação em um conjunto externo. O Capítulo \ref{cap:conclusao} reúne as conclusões e os trabalhos futuros.
+
+% ================================================================ 2 FUNDAMENTAÇÃO
+\chapter{Fundamentação Teórica}
+\label{cap:teoria}
+
+\section{Imagem digital e pré-processamento}
+Uma imagem digital colorida é uma matriz de pixels com três canais (R, G e B), cada um quantizado em 8 bits \cite{gonzalez2018dip}. Redes convolucionais exigem entrada de dimensão fixa. O Teachable Machine recorta o quadrado central da imagem, redimensiona para 224 por 224 pixels e normaliza os valores de $[0, 255]$ para $[-1, 1]$ por meio de $x' = x/127{,}5 - 1$. Quando o objeto de interesse fica fora do quadrado central, ele é cortado e o classificador não o vê.
+
+\section{Redes convolucionais leves e aprendizado por transferência}
+Uma CNN extrai características por camadas de convolução e as combina em uma camada final de classificação \cite{szeliski2022cv}. A família MobileNet reduz o custo computacional ao substituir convoluções padrão por convoluções separáveis em profundidade, e expõe um multiplicador de largura que escala o número de canais de cada camada \cite{howard2017mobilenets}. A MobileNetV2 acrescenta blocos residuais invertidos com gargalos lineares \cite{sandler2018mobilenetv2}.
+
+No aprendizado por transferência, uma rede treinada em uma tarefa de origem é reaproveitada em uma tarefa de destino com menos dados \cite{pan2010transfer}. O Teachable Machine usa esse esquema no navegador: uma base convolucional pré-treinada produz o vetor de características, e apenas uma cabeça densa pequena é ajustada com as amostras do usuário \cite{carney2020tm}. A ferramenta não documenta no artigo qual rede-base usa; neste trabalho, a arquitetura foi inferida do arquivo exportado (Seção \ref{sec:modelo}).
+
+\section{Aumento de dados}
+O aumento de dados gera variações de uma imagem por transformações geométricas e fotométricas, o que amplia a diversidade aparente da base sem novas gravações \cite{shorten2019augmentation}. A técnica não substitui diversidade real. Cópias transformadas de um mesmo quadro continuam sendo o mesmo objeto, na mesma cena, com a mesma iluminação de origem.
+
+\section{Viés de base e vazamento}
+Torralba e Efros \citeyear{torralba2011bias} mostraram que classificadores treinados em uma base perdem desempenho ao serem testados em outra, porque aprendem características do conjunto (fundo, câmera, enquadramento) além do objeto. Em dados extraídos de vídeo, o risco é maior: quadros adjacentes são quase idênticos, e uma divisão aleatória coloca versões do mesmo quadro em treino e teste. Uma divisão em blocos contíguos do vídeo, com um intervalo entre eles, reduz esse vazamento, mas não elimina a dependência de cena.
+
+\section{Métricas de avaliação}
+A matriz de confusão $C$ conta, em $C_{ij}$, as amostras de classe real $i$ preditas como $j$. A partir dela, a precisão de uma classe é $P = VP/(VP+FP)$, a revocação é $R = VP/(VP+FN)$ e o F1 é $2PR/(P+R)$ \cite{sokolova2009measures}. O F1 macro é a média simples dos F1 por classe. Quando uma classe não tem amostras no conjunto avaliado, ela é excluída da média, caso contrário o valor fica artificialmente baixo.
+
+% ================================================================ 3 METODOLOGIA
+\chapter{Metodologia}
+\label{cap:metodologia}
+
+O trabalho teve duas iterações. A primeira construiu a base a partir dos vídeos, treinou o modelo e o avaliou em teste próprio. Como a avaliação em um conjunto externo revelou erros que o teste próprio não mostrava, a segunda iteração reforçou o aumento de dados e refez o treino.
+
+\section{Aquisição dos dados}
+Foram gravados três vídeos de aproximadamente 12 s, um para cada tipo de parafuso, em orientação vertical (720 por 1280 pixels após a correção de rotação), com o parafuso segurado à mão diante da câmera de um celular. A Tabela \ref{tab:videos} relaciona os vídeos às classes. A classe \textit{background} foi extraída de regiões da mesma cena sem parafuso (mesa e teclado), gerando 2236 quadros.
+
+\begin{table}[H]
+\centering
+\caption{Vídeos de origem e quadros reais extraídos por classe.}
+\label{tab:videos}
+\begin{tabular}{lcc}
+\toprule
+Classe & Quadros reais & Fonte \\
+\midrule
+Phillips   & 401 & vídeo 1 \\
+Fenda      & 345 & vídeo 2 \\
+Allen      & 372 & vídeo 3 \\
+\textit{Background} & 2236 & regiões sem parafuso dos três vídeos \\
+\bottomrule
+\end{tabular}
+\\
+\small{Fonte: Autores (2026).}
+\end{table}
+
+\section{Extração e recorte dos quadros}
+Os quadros foram extraídos com \textit{ffmpeg}, com rotação automática e recorte de 480 por 480 pixels em torno do parafuso, redimensionado para 224 por 224 pixels (resolução de entrada do modelo). Os vídeos originais não foram alterados.
+
+\section{Divisão treino e teste}
+Para cada classe, os quadros foram divididos no tempo: os primeiros 80\% formam o bloco de treino e os últimos 20\%, o de teste, com 15 quadros descartados entre os blocos. O teste contém somente quadros reais, sem aumento. A Tabela \ref{tab:split} resume a composição da segunda versão da base. A primeira versão tem os mesmos quadros reais, com a diferença de que o \textit{background} do treino usava 1000 quadros reais sem aumento.
+
+\begin{table}[H]
+\centering
+\caption{Composição da base (segunda versão) após a divisão e o aumento de dados.}
+\label{tab:split}
+\begin{tabular}{lccc}
+\toprule
+Classe & Treino: reais & Treino: aumentados & Teste (reais) \\
+\midrule
+Fenda      & 261 & 739 & 69 \\
+Phillips   & 305 & 695 & 81 \\
+Allen      & 282 & 718 & 75 \\
+\textit{Background} & 420 & 580 & 75 \\
+\midrule
+Total      & 1268 & 2732 & 300 \\
+\bottomrule
+\end{tabular}
+\\
+\small{Fonte: Autores (2026).}
+\end{table}
+
+\section{Aumento de dados no treino}
+\label{sec:aug}
+Na primeira versão, o treino foi completado até 1000 imagens por classe de parafuso com transformações aleatórias dos quadros reais do bloco de treino: rotação (metade das amostras em faixa completa, metade em $\pm 25^\circ$), ampliação entre 0,85 e 1,3, translação de até 6\%, espelhamento, correção gama entre 0,7 e 1,4, contraste entre 0,6 e 1,4, brilho de $\pm 0{,}1$, deslocamento de temperatura de cor de $\pm 10\%$, desfoque gaussiano, desfoque de movimento, ruído gaussiano e compressão JPEG com qualidade entre 60 e 95.
+
+A segunda versão acrescentou transformações dirigidas aos dois defeitos identificados na Seção \ref{sec:externo}:
+\begin{itemize}
+  \item ampliação do objeto: com probabilidade 0,8, recorte de 25\% a 100\% da imagem próximo ao centro, reamostrado para 224 por 224 pixels, o que simula o parafuso mais próximo da câmera;
+  \item quebra do atalho de cor: deslocamento aleatório de matiz de até $\pm 25$ unidades (escala de 0 a 180 do OpenCV), escala de saturação entre 0,3 e 1,5 e conversão para tons de cinza com probabilidade 0,3;
+  \item variação de luz e fundo: gama entre 0,6 e 1,6, contraste entre 0,5 e 1,5, brilho de $\pm 0{,}15$ e mistura com uma cor uniforme aleatória em 25\% da intensidade, com probabilidade 0,4;
+  \item aumento também no \textit{background} (60\% das imagens de treino), para que a alteração de cor ou de escala não vire sinal de presença de parafuso.
+\end{itemize}
+O arquivo \texttt{metadata.csv} registra, para cada imagem, se ela é real ou aumentada e qual é o quadro de origem. A Figura \ref{fig:preview} mostra amostras da primeira versão do treino.
+
+\begin{figure}[H]
+\centering
+\caption{Amostras do conjunto de treino por classe (primeira versão).}
+\label{fig:preview}
+\includegraphics[width=0.95\textwidth]{images/preview_train.jpg}
+\\
+\small{Fonte: Autores (2026).}
+\end{figure}
+
+\section{Treinamento no Teachable Machine}
+\label{sec:treino}
+As imagens de treino foram enviadas ao Teachable Machine (projeto de imagens, quatro classes) e o modelo foi exportado em formato Keras. Os dois treinos usaram as respectivas versões da base. A ordem das classes no modelo da segunda versão é Phillips, fenda, Allen e \textit{background}. Os hiperparâmetros foram: épocas \pend{n}, tamanho do lote \pend{n} e taxa de aprendizado \pend{valor}. A ferramenta reporta acurácia e perda por época \pend{inserir captura de tela das curvas e da matriz de confusão do TM em images/tm\_treino.png}.
+
+\section{Modelo exportado}
+\label{sec:modelo}
+O arquivo \texttt{keras\_model.h5} da primeira versão recebe entrada $224\times224\times3$ e produz quatro saídas com \textit{softmax}. Tem 538.708 parâmetros, divididos em 410.208 na base convolucional e 128.500 na cabeça. A base entrega 1280 características por imagem. A contagem de 410.208 parâmetros é igual à de uma MobileNetV2 sem a camada de classificação e com multiplicador de largura 0,35, conferida por instanciação da arquitetura em Keras. A cabeça é formada por uma camada densa de 100 unidades com ReLU e uma camada densa de 4 unidades com \textit{softmax}, o que dá $1280\cdot100+100+100\cdot4+4=128{.}504$ parâmetros, compatível com o valor reportado. A identificação da base é uma inferência pela contagem de parâmetros, e não uma informação documentada pela ferramenta.
+
+\section{Avaliação}
+A avaliação roda fora do Teachable Machine, em Python, com o \textit{script} \texttt{classificador\_webcam.py}. O arquivo \texttt{.h5} do TM não carrega no Keras 3, e por isso o \textit{script} usa o pacote \texttt{tf\_keras}. O pré-processamento reproduz o do TM (Capítulo \ref{cap:teoria}). As métricas são precisão, revocação e F1 por classe, F1 macro, acurácia e matriz de confusão. O mesmo \textit{script} executa o classificador na webcam, com sobreposição do quadrado de recorte e da classe predita, e grava o vídeo da demonstração.
+
+\section{Conjunto de teste externo}
+\label{sec:extmet}
+Para medir generalização, o modelo foi avaliado em um conjunto que não participou de nenhum treino: as 4042 imagens do repositório de \citeonline{pedro2026screwhead}, publicado sob licença MIT, que trata da mesma atividade da disciplina. O conjunto tem as mesmas quatro classes (Phillips 1032, Allen 1002, fenda 1005 e \textit{background} 1003 imagens) e outro parafuso, outra câmera e outra iluminação. Este trabalho usa essas imagens somente como teste e não as incorpora ao treino.
+
+\section{Estimativa da segunda versão antes do treino no TM}
+\label{sec:proxy}
+Para comparar as versões da base sem depender de cada treino no navegador, a base convolucional exportada foi congelada e apenas a cabeça (camada densa de 100 unidades e camada de saída) foi retreinada com Adam, taxa de 0,001, 30 épocas e lote de 32. O procedimento imita o ajuste feito pelo Teachable Machine, mas não é o mesmo treino, e os valores obtidos são estimativas. A geração do aumento de dados é aleatória, e por isso a comparação usou três sementes. Como a configuração do aumento foi escolhida observando o conjunto externo, esse conjunto deixa de ser um teste totalmente independente para a segunda versão.
+
+\section{Testes com luz e distâncias diferentes}
+\label{sec:planoluz}
+O enunciado exige testes em condições distintas das do treino. O conjunto externo cobre parte dessa exigência, pois tem outro parafuso, fundo e iluminação, mas não separa as condições. O plano complementar consiste em gravar vídeos novos com \pend{condições: p. ex. luz natural, luz de lâmpada, penumbra; distâncias: p. ex. 10, 20 e 30 cm} e avaliá-los com o \textit{script} no modo \texttt{video}, informando a classe real de cada gravação.
+
+% ================================================================ 4 RESULTADOS
+\chapter{Resultados e Discussão}
+\label{cap:resultados}
+
+\section{Primeira versão no teste próprio}
+Nos 300 quadros reais do teste próprio, o modelo da primeira versão acertou todos. A acurácia e o F1 macro foram 1,000, a confiança média da classe predita foi 1,000 e a mínima, 0,999. A Tabela \ref{tab:metricas} traz as métricas por classe e a Figura \ref{fig:matriz} mostra a matriz de confusão, que é diagonal.
+
+\begin{table}[H]
+\centering
+\caption{Primeira versão: métricas por classe no teste próprio (300 quadros reais).}
+\label{tab:metricas}
+\begin{tabular}{lcccc}
+\toprule
+Classe & Precisão & Revocação & F1 & N \\
+\midrule
+Fenda      & 1,000 & 1,000 & 1,000 & 69 \\
+Phillips   & 1,000 & 1,000 & 1,000 & 81 \\
+Allen      & 1,000 & 1,000 & 1,000 & 75 \\
+\textit{Background} & 1,000 & 1,000 & 1,000 & 75 \\
+\bottomrule
+\end{tabular}
+\\
+\small{Fonte: Autores (2026).}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\caption{Primeira versão: matriz de confusão no teste próprio (linhas: classe real; colunas: classe predita).}
+\label{fig:matriz}
+\includegraphics[width=0.6\textwidth]{images/test_matriz_confusao.png}
+\\
+\small{Fonte: Autores (2026).}
+\end{figure}
+
+\section{Primeira versão no conjunto externo}
+\label{sec:externo}
+No conjunto externo (Seção \ref{sec:extmet}), a acurácia da primeira versão foi 0,545 e o F1 macro, 0,472 (N = 4042). A Tabela \ref{tab:externo} e a Figura \ref{fig:matrizext} mostram que o modelo classificou quase tudo como Allen: dos parafusos Phillips, 740 de 1032 foram previstos como Allen, e dos de fenda, 459 de 1005. O \textit{background} foi reconhecido sem erro de revocação (1,000), e o Allen teve revocação de 0,912 à custa de precisão baixa (0,433).
+
+\begin{table}[H]
+\centering
+\caption{Primeira versão: métricas por classe no conjunto externo (4042 imagens).}
+\label{tab:externo}
+\begin{tabular}{lcccc}
+\toprule
+Classe & Precisão & Revocação & F1 & N \\
+\midrule
+Fenda      & 0,705 & 0,079 & 0,141 & 1005 \\
+Phillips   & 0,337 & 0,201 & 0,252 & 1032 \\
+Allen      & 0,433 & 0,912 & 0,587 & 1002 \\
+\textit{Background} & 0,834 & 1,000 & 0,909 & 1003 \\
+\bottomrule
+\end{tabular}
+\\
+\small{Fonte: Autores (2026).}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\caption{Primeira versão: matriz de confusão no conjunto externo.}
+\label{fig:matrizext}
+\includegraphics[width=0.6\textwidth]{images/externo_pedro_matriz_confusao.png}
+\\
+\small{Fonte: Autores (2026), com imagens de \citeonline{pedro2026screwhead}.}
+\end{figure}
+
+\subsection{Causas prováveis}
+A comparação visual das duas bases mostra duas diferenças. Nos vídeos de origem, o parafuso ocupa cerca de um quarto da largura do quadrado de recorte e o fundo é madeira. No conjunto externo, ele ocupa de metade a quase todo o quadro, sobre fundo claro. Além disso, nos vídeos cada classe tem um metal diferente (latão, aço e peça clara), de modo que a cor prediz a classe, e o modelo pode ter usado a cor no lugar do formato do encaixe. Os dois fatores são hipóteses coerentes com o padrão de erro, e não foram isolados em experimentos separados.
+
+\section{Imagens sintéticas}
+Como verificação adicional de dependência de domínio, a primeira versão foi aplicada a 800 imagens sintéticas geradas por renderização (sombreamento Blinn-Phong de uma cabeça abaulada, máscaras de encaixe por classe, homografia, variação de luz, ruído de câmera e compressão JPEG), que não participaram do treino. A acurácia foi 0,399, próxima de acaso para quatro classes (0,25) e muito inferior à do teste próprio. O desvio de domínio entre renderização e fotografia impede atribuir essa queda somente ao viés da base. Em uma variante da segunda versão, a mistura de 250 imagens sintéticas por classe no treino não melhorou o resultado externo (Seção \ref{sec:resseg}), e essas imagens ficaram fora da base final.
+
+\section{Segunda versão}
+\label{sec:resseg}
+A Tabela \ref{tab:proxy} compara as estimativas descritas na Seção \ref{sec:proxy}, no conjunto externo (400 imagens por classe).
+
+\begin{table}[H]
+\centering
+\caption{Acurácia estimada no conjunto externo com a base congelada e a cabeça retreinada.}
+\label{tab:proxy}
+\begin{tabular}{p{10cm}c}
+\toprule
+Configuração & Acurácia no conjunto externo \\
+\midrule
+Aumento da primeira versão (duas sementes de cabeça) & 0,661 e 0,693 \\
+Aumento da segunda versão, sem sintéticas (média de 3 sementes) & 0,754 \\
+Aumento da segunda versão, com 250 sintéticas por classe (média de 3 sementes) & 0,708 \\
+\bottomrule
+\end{tabular}
+\\
+\small{Fonte: Autores (2026).}
+\end{table}
+
+Entre as sementes da segunda versão sem sintéticas, a acurácia variou de 0,720 a 0,787, e a revocação de Phillips ficou entre 0,37 e 0,57, a menor entre as classes. A variação mostra que a diferença entre versões é de poucos pontos percentuais e que as estimativas têm incerteza considerável.
+
+\subsection{Modelo treinado no Teachable Machine}
+O modelo da segunda versão, treinado no Teachable Machine com a base da Tabela \ref{tab:split}, foi avaliado com o mesmo \textit{script}. No teste próprio, a acurácia e o F1 macro foram 1,000 nas quatro classes (N = 300). No conjunto externo, a acurácia foi 0,683 e o F1 macro, 0,670 (N = 4042), contra 0,545 e 0,472 da primeira versão. A Tabela \ref{tab:externo2} e a Figura \ref{fig:matrizext2} detalham o resultado.
+
+\begin{table}[H]
+\centering
+\caption{Segunda versão: métricas por classe no conjunto externo (4042 imagens).}
+\label{tab:externo2}
+\begin{tabular}{lcccc}
+\toprule
+Classe & Precisão & Revocação & F1 & N \\
+\midrule
+Fenda      & 0,825 & 0,460 & 0,590 & 1005 \\
+Phillips   & 0,646 & 0,395 & 0,490 & 1032 \\
+Allen      & 0,513 & 0,914 & 0,658 & 1002 \\
+\textit{Background} & 0,915 & 0,972 & 0,942 & 1003 \\
+\bottomrule
+\end{tabular}
+\\
+\small{Fonte: Autores (2026).}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\caption{Segunda versão: matriz de confusão no conjunto externo (ordem das classes do modelo: Phillips, fenda, Allen, \textit{background}).}
+\label{fig:matrizext2}
+\includegraphics[width=0.6\textwidth]{images/externo_v2_matriz.png}
+\\
+\small{Fonte: Autores (2026), com imagens de \citeonline{pedro2026screwhead}.}
+\end{figure}
+
+A confusão com Allen diminuiu, mas persiste: 508 dos 1032 parafusos Phillips e 336 dos 1005 de fenda foram previstos como Allen. O ganho real (0,545 para 0,683) ficou abaixo da estimativa com a base congelada e a cabeça retreinada (0,754), que portanto superestimou o efeito do aumento de dados. O Teachable Machine ajusta a rede de forma diferente (otimizador, número de épocas e possível ajuste de camadas da base), e a estimativa tinha ainda a incerteza entre sementes descrita acima.
+
+\section{Condições de luz e distância diferentes}
+\label{sec:novascondicoes}
+A Tabela \ref{tab:condicoes} reserva os resultados das gravações novas. \pend{preencher após as gravações; ver Seção \ref{sec:planoluz}}
+
+\begin{table}[H]
+\centering
+\caption{Acurácia por condição de luz e distância.}
+\label{tab:condicoes}
+\begin{tabular}{llcc}
+\toprule
+Luz & Distância & N de quadros & Acurácia \\
+\midrule
+\pend{condição} & \pend{cm} & \pend{n} & \pend{valor} \\
+\pend{condição} & \pend{cm} & \pend{n} & \pend{valor} \\
+\pend{condição} & \pend{cm} & \pend{n} & \pend{valor} \\
+\bottomrule
+\end{tabular}
+\\
+\small{Fonte: Autores (2026).}
+\end{table}
+
+\section{Demonstração em tempo real}
+A demonstração na webcam foi gravada com o comando \texttt{classificador\_webcam.py webcam --gravar}. \pend{gravar o vídeo e descrever o que foi observado: classes reconhecidas, erros, latência, distância e luz usadas, e o nome do arquivo}
+
+\section{Discussão}
+O resultado de 1,000 no teste próprio da primeira versão mostrou que o modelo separa as quatro classes nos vídeos de origem, mas não que reconhece o encaixe em outras condições. O conjunto externo expôs a diferença: 0,545 de acurácia e confusão sistemática com Allen, o mesmo erro observado na webcam.
+
+Quatro limitações da base explicam parte do resultado. Primeiro, teste próprio e treino vêm dos mesmos três vídeos. A divisão temporal evita o mesmo quadro nos dois conjuntos, mas a mesa, a luz, a mão e o parafuso são os mesmos. Segundo, cada classe tem entre 345 e 401 quadros originais, quase idênticos entre vizinhos, e o restante das 1000 imagens de treino é aumento de dados, que não acrescenta cenas novas \cite{shorten2019augmentation}. Terceiro, cada classe vem de um único parafuso e de uma única sessão, o tipo de viés descrito por \citeonline{torralba2011bias}. Quarto, o \textit{background} não contém mão vazia, e uma mão diante da câmera pode ser classificada como parafuso.
+
+O reforço do aumento de dados atacou escala e cor e elevou a acurácia externa de 0,545 para 0,683, com o F1 macro de 0,472 para 0,670. O ganho é real, mas limitado: com um único exemplar por classe, o aumento redistribui informação já existente, e Phillips (revocação de 0,395) e fenda (0,460) continuam sendo as classes mais fracas, ainda confundidas com Allen. O ganho também ficou abaixo da estimativa de 0,754, o que mostra que a comparação com a cabeça retreinada não substitui o treino real. A medida mais direta para melhorar é ampliar a base com outros parafusos, luzes e fundos reais, e não com mais transformações. Como a configuração do aumento foi escolhida observando o conjunto externo, o valor de 0,683 deve ser confirmado com gravações novas.
+
+% ================================================================ 5 CONCLUSÃO
+\chapter{Conclusões e Trabalhos Futuros}
+\label{cap:conclusao}
+
+O trabalho produziu um classificador de quatro classes com 1000 imagens de treino por classe, treinado no Teachable Machine e avaliado em Python. A primeira versão acertou 100\% do teste próprio e 54,5\% do conjunto externo de 4042 imagens, com confusão sistemática entre Phillips, fenda e Allen. O reforço do aumento de dados na segunda versão, treinada no Teachable Machine, elevou a acurácia externa para 0,683 (F1 macro de 0,670), e Phillips e fenda permaneceram como as classes mais fracas. \pend{Acrescentar o resultado dos testes de luz e distância e da demonstração.}
+
+A principal lição é metodológica: a acurácia de um teste separado só no tempo não indica generalização, e um conjunto externo deve fazer parte da avaliação desde o início. Os próximos passos são: gravar vídeos novos com outras luzes, distâncias e outros exemplares de cada tipo de parafuso; incluir no \textit{background} quadros com a mão vazia; repetir o treino com a base ampliada; e reavaliar por condição. Se outras bases abertas forem incorporadas ao treino, a avaliação final deve usar um conjunto reservado que não tenha influenciado nenhuma escolha de configuração.
+
+% ================================================================ REFERÊNCIAS
+\bibliographystyle{abntex2-alf}
+\bibliography{refs}
+
+\appendix
+
+\chapter{Estrutura do repositório e comandos}
+
+O código, a base e os resultados estão em \url{https://github.com/osuamists/visao-computacional}, ramo \texttt{projeto-parafusos}, pasta \texttt{projetos/classificador-parafusos}.
+
+\begin{itemize}
+  \item \texttt{src/}: \texttt{classificador\_webcam.py}, \texttt{montar\_dataset.py}, \texttt{gerar\_dataset.py};
+  \item \texttt{modelo/}: \texttt{keras\_model.h5} e \texttt{labels.txt} exportados do TM;
+  \item \texttt{dataset\_real/} e \texttt{dataset\_tm/}: quadros extraídos e base de treino e teste, com \texttt{metadata.csv};
+  \item \texttt{resultados/}: métricas, matriz de confusão e predições.
+\end{itemize}
+
+\begin{verbatim}
+python src/montar_dataset.py --src dataset_real --out dataset_tm
+python src/classificador_webcam.py pasta dataset_tm/test --sem-janela
+python src/classificador_webcam.py webcam --gravar resultados/demo.mp4
+python src/classificador_webcam.py video novo.mp4 --classe-real phillips
+\end{verbatim}
+
+\end{document}

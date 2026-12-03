@@ -25,9 +25,25 @@ OBJ = ("fenda", "phillips", "allen")
 CLASSES = OBJ + ("background",)
 
 
-def augment(img: np.ndarray, rng) -> np.ndarray:
-    """Augmentation fotométrica + geométrica (BGR uint8 -> BGR uint8)."""
+def augment(img: np.ndarray, rng, forte: bool = True, zoom_p: float = 0.8, zoom_min: float = 0.25) -> np.ndarray:
+    """Augmentation fotométrica + geométrica (BGR uint8 -> BGR uint8).
+
+    forte=True adiciona o que faltava para generalizar além dos vídeos de origem:
+      * zoom-in: recorte de 25-100% da imagem perto do centro, reamostrado para o tamanho original
+        (simula parafuso mais próximo da câmera; no treino original ele ocupa ~1/4 da largura);
+      * quebra do atalho de cor: hue/saturação aleatórios e escala de cinza (p=0.3), pois no vídeo
+        cada classe tem uma cor de metal diferente (latão, aço, claro);
+      * tinta de fundo e variação de brilho/contraste mais ampla.
+    """
     h, w = img.shape[:2]
+    if forte and rng.random() < zoom_p:
+        side = rng.uniform(zoom_min, 1.0)
+        cx = 0.5 + rng.uniform(-0.1, 0.1) * (1 - side) * 2
+        cy = 0.55 + rng.uniform(-0.1, 0.1) * (1 - side) * 2
+        x0 = int(np.clip((cx - side / 2) * w, 0, w * (1 - side)))
+        y0 = int(np.clip((cy - side / 2) * h, 0, h * (1 - side)))
+        sz = max(int(side * w), 16)
+        img = cv2.resize(img[y0:y0 + sz, x0:x0 + sz], (w, h), interpolation=cv2.INTER_CUBIC)
     # geométrica: rotação (metade dos casos em 360°, o resto leve), zoom, translação, flip
     ang = rng.uniform(-180, 180) if rng.random() < 0.5 else rng.uniform(-25, 25)
     m = cv2.getRotationMatrix2D((w / 2, h / 2), ang, rng.uniform(0.85, 1.3))
@@ -35,11 +51,22 @@ def augment(img: np.ndarray, rng) -> np.ndarray:
     out = cv2.warpAffine(img, m, (w, h), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT_101)
     if rng.random() < 0.5:
         out = cv2.flip(out, 1)
+    if forte:  # cor: hue/saturação e cinza
+        hsv = cv2.cvtColor(out, cv2.COLOR_BGR2HSV).astype(np.float32)
+        if rng.random() < 0.6:
+            hsv[..., 0] = (hsv[..., 0] + rng.uniform(-25, 25)) % 180
+        hsv[..., 1] *= rng.uniform(0.3, 1.5)
+        out = cv2.cvtColor(np.clip(hsv, 0, 255).astype(np.uint8), cv2.COLOR_HSV2BGR)
+        if rng.random() < 0.3:
+            g = cv2.cvtColor(out, cv2.COLOR_BGR2GRAY)
+            out = cv2.cvtColor(g, cv2.COLOR_GRAY2BGR)
     # fotométrica: gamma, contraste/brilho, temperatura de cor
     x = out.astype(np.float32) / 255.0
-    x = np.clip(x, 0, 1) ** rng.uniform(0.7, 1.4)
-    x = x * rng.uniform(0.6, 1.4) + rng.uniform(-0.1, 0.1)
+    x = np.clip(x, 0, 1) ** rng.uniform(0.6 if forte else 0.7, 1.6 if forte else 1.4)
+    x = x * rng.uniform(0.5 if forte else 0.6, 1.5 if forte else 1.4) + rng.uniform(-0.15 if forte else -0.1, 0.15 if forte else 0.1)
     x = x * (1 + rng.uniform(-0.1, 0.1) * np.array([1, 0, -1], np.float32))
+    if forte and rng.random() < 0.4:  # tinta de fundo/ambiente (luz colorida ou fundo claro)
+        x = 0.75 * x + 0.25 * rng.uniform(0.2, 1.0, 3).astype(np.float32)
     # câmera: desfoque, motion blur, ruído
     if rng.random() < 0.5:
         x = cv2.GaussianBlur(x, (0, 0), rng.uniform(0.3, 1.8))
@@ -76,9 +103,18 @@ def main() -> None:
     ap.add_argument("--test-frac", type=float, default=0.2)
     ap.add_argument("--gap", type=int, default=15)
     ap.add_argument("--seed", type=int, default=42)
+    ap.add_argument("--sinteticas", default="", help="pasta com <classe>/*.jpg sintéticas (opcional, só treino)")
+    ap.add_argument("--n-sint", type=int, default=250, help="sintéticas por classe, dentro das --n-train")
+    ap.add_argument("--fraco", action="store_true", help="augmentation da versão 1 (sem zoom-in/cor)")
     a = ap.parse_args()
 
     src, out = Path(a.src), Path(a.out)
+    n_sint = a.n_sint if a.sinteticas else 0
+    def add_sint(c: str) -> None:
+        for f in sorted((Path(a.sinteticas) / c).glob("*.jpg"))[:n_sint]:
+            name = f"syn_{f.name}"
+            save(cv2.imread(str(f)), out / "train" / c / name)
+            rows.append(dict(file=f"train/{c}/{name}", classe=c, split="train", origem="sint", base=f.name))
     if out.exists():
         shutil.rmtree(out)
     rng = np.random.default_rng(a.seed)
@@ -100,12 +136,13 @@ def main() -> None:
         for f in tr:  # treino: originais
             save(cv2.imread(str(f)), out / "train" / c / f"orig_{f.name}")
             rows.append(dict(file=f"train/{c}/orig_{f.name}", classe=c, split="train", origem="real", base=f.name))
-        for i in range(a.n_train - len(tr)):  # treino: augmentados, a partir de frames de treino
+        for i in range(a.n_train - n_sint - len(tr)):  # treino: augmentados, a partir de frames de treino
             f = tr[int(rng.integers(len(tr)))]
             name = f"aug_{i:04d}.jpg"
             q = int(rng.integers(60, 96))
-            save(augment(cv2.imread(str(f)), rng), out / "train" / c / name, q)
+            save(augment(cv2.imread(str(f)), rng, not a.fraco), out / "train" / c / name, q)
             rows.append(dict(file=f"train/{c}/{name}", classe=c, split="train", origem="aug", base=f.name))
+        add_sint(c)
 
     # ---- background: vários grupos (vídeo × deslocamento); split temporal em cada grupo
     groups: dict[str, list[Path]] = {}
@@ -117,12 +154,17 @@ def main() -> None:
         tr_pool += tr
         te_pool += te
     n_te_bg = int(round(np.mean(list(n_test.values()))))
-    for split, pool, k in (("train", tr_pool, a.n_train), ("test", te_pool, n_te_bg)):
+    for split, pool, k in (("train", tr_pool, a.n_train - n_sint), ("test", te_pool, n_te_bg)):
         for f in spaced(pool, k):
-            save(cv2.imread(str(f)), out / split / "background" / f.name)
+            img, orig = cv2.imread(str(f)), "real"
+            if split == "train" and not a.fraco and rng.random() < 0.6:
+                # o background também recebe cor/zoom/luz, senão "imagem alterada" vira atalho para "parafuso"
+                img, orig = augment(img, rng, True), "aug"
+            save(img, out / split / "background" / f.name)
             rows.append(dict(file=f"{split}/background/{f.name}", classe="background", split=split,
-                             origem="real", base=f.name))
+                             origem=orig, base=f.name))
 
+    add_sint("background")
     with open(out / "metadata.csv", "w", newline="") as fh:
         w = csv.DictWriter(fh, ["file", "classe", "split", "origem", "base"])
         w.writeheader()

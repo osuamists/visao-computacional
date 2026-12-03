@@ -15,7 +15,7 @@ inferência, avaliação e gravação da demo em Python (`src/classificador_webc
 
 ```
 src/                    classificador_webcam.py, montar_dataset.py, gerar_dataset.py
-modelo/                 keras_model.h5 e labels.txt exportados do TM
+modelo/                 keras_model.h5 e labels.txt do TM (2ª versão); modelo_v1/ = 1ª versão
 resultados/             métricas, matriz de confusão e predições no teste
 videos_originais/       3 vídeos 720x1280 de ~12 s (dados brutos, não editar)
 dataset_real/           frames extraídos dos vídeos (ffmpeg, recorte 480x480 -> 224x224)
@@ -63,25 +63,48 @@ branco do overlay, ocupando cerca de 1/4 da largura dele (escala do treino).
 
 ## Resultados
 
-| Conjunto | N | Acurácia |
-|---|---|---|
-| `dataset_tm/test` (frames reais, bloco final de cada vídeo) | 300 | 1,000 (confiança média 1,000) |
-| imagens sintéticas de `gerar_dataset.py` (não usadas no treino) | 800 | 0,399 |
+Duas versões do modelo (ambas treinadas no TM). O teste próprio vem dos mesmos vídeos do treino; o externo são
+as 4042 imagens de [1PedroGabriel/CV_screw-head-classifier](https://github.com/1PedroGabriel/CV_screw-head-classifier)
+(MIT, mesma atividade; usadas **só como teste**, não estão neste repositório).
 
-Matriz de confusão e métricas por classe: `resultados/test_metricas.txt` e `resultados/test_matriz_confusao.png`.
+| Versão | Teste próprio (300) | Externo (4042) | F1 macro externo |
+|---|---|---|---|
+| 1 (augmentation básica) | 1,000 | 0,545 | 0,472 |
+| 2 (zoom-in, cor, fundo) | 1,000 | 0,683 | 0,670 |
+
+Versão 2 no externo: recall Phillips 0,395, fenda 0,460, Allen 0,914, background 0,972. Phillips e fenda ainda
+são previstos como Allen em boa parte. Arquivos: `resultados/` (v2) e `modelo_v1/` (v1). Ordem das classes da v2:
+Phillips, fenda, Allen, background. A versão 1 tinha 0,399 em 800 imagens sintéticas de `gerar_dataset.py`.
+
+`src/estimar_cabeca.py` congela a base do modelo e retreina só a cabeça para comparar versões da base sem
+retreinar no navegador. Deu 0,754 (média de 3 sementes) para a v2, acima do 0,683 real: é só uma estimativa.
+
+## Mudanças da versão 2 da base (`montar_dataset.py`)
+
+- Zoom-in (recorte de 25 a 100%, p=0,8): no vídeo o parafuso ocupa ~1/4 da largura; no externo, metade ou mais.
+- Hue/saturação aleatórios e escala de cinza (p=0,3): no vídeo cada classe tem um metal de cor diferente.
+- Tinta de fundo, gama e contraste mais amplos; o background também recebe augmentation (60%).
+- Misturar imagens sintéticas não ajudou (0,708 contra 0,754 na estimativa) e ficou fora (`--sinteticas` opcional).
+- `--fraco` reproduz a base da versão 1.
+
+## Relatório
+
+`relatorio/relatorio.tex` (template UEMA, abntex2), `refs.bib` e `relatorio.pdf`. Compilar:
+`cd relatorio && latexmk -pdf relatorio.tex`. Marcadores `\pend{...}` em vermelho indicam o que falta.
 
 ## Limitações
 
-- O teste real é fácil: vem dos mesmos vídeos do treino (mesma mesa, luz, mão e parafuso), separado só no
-  tempo. A queda nas imagens sintéticas mostra que o modelo aprendeu o domínio dos vídeos.
-- Cada classe tem 345 a 401 frames originais, quase idênticos entre vizinhos; o resto do treino é augmentation.
-- O background não tem mão: uma mão vazia pode ser classificada como parafuso.
+- Cada classe vem de um único vídeo (um parafuso, uma sessão); 261 a 305 frames reais por classe no treino,
+  o resto é augmentation. O teste próprio é fácil e não mede generalização.
+- O externo foi usado para escolher a configuração do augmentation, então não é mais independente.
+- O background não tem mão vazia: uma mão pode ser classificada como parafuso.
 - Falta o teste exigido pelo enunciado com luz e distâncias diferentes (novas gravações).
 
 ## Status
 
-- [x] Dataset, treino no TM, exportação e avaliação no teste
+- [x] Dataset, treino no TM (2 versões), exportação e avaliação (próprio e externo)
 - [x] Scripts de avaliação e demo
+- [x] Relatório (esqueleto com resultados)
 - [ ] Gravações novas (luz e distâncias diferentes) e background com mão
 - [ ] Vídeo da demo (`resultados/demo.mp4`)
-- [ ] Relatório
+- [ ] Preencher no relatório: hiperparâmetros e capturas do TM, figura dos encaixes, demo e testes de luz/distância

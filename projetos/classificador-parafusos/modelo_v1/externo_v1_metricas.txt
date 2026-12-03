@@ -1,0 +1,13 @@
+classe          prec  recall      F1      n
+Fenda          0.705   0.079   0.141   1005
+Phillips       0.337   0.201   0.252   1032
+Allen          0.433   0.912   0.587   1002
+background     0.834   1.000   0.909   1003
+
+acurácia: 0.5450   macro-F1 (classes presentes): 0.4723   N=4042
+
+matriz (linhas=real, colunas=predito):
+[[  79  407  459   60]
+ [  29  207  740   56]
+ [   4    0  914   84]
+ [   0    0    0 1003]]

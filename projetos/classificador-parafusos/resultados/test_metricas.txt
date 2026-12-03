@@ -1,13 +1,13 @@
 classe          prec  recall      F1      n
-Fenda          1.000   1.000   1.000     69
 Phillips       1.000   1.000   1.000     81
+fenda          1.000   1.000   1.000     69
 Allen          1.000   1.000   1.000     75
-background     1.000   1.000   1.000     75
+BAckground     1.000   1.000   1.000     75
 
 acurácia: 1.0000   macro-F1 (classes presentes): 1.0000   N=300
 
 matriz (linhas=real, colunas=predito):
-[[69  0  0  0]
- [ 0 81  0  0]
+[[81  0  0  0]
+ [ 0 69  0  0]
  [ 0  0 75  0]
  [ 0  0  0 75]]
